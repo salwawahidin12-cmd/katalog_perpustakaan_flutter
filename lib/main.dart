@@ -1,96 +1,175 @@
+import 'package:flutter/material.dart';
+
+// =============================================================================
+// FUNGSI & LOGIK (Kriteria 20%)
+// =============================================================================
+
+// Fungsi kategori rating menggunakan kontrol alur if/else
+String kategoriRating(double rating) {
+  if (rating >= 4.5) {
+    return 'Sangat Baik';
+  } else if (rating >= 3.5) {
+    return 'Baik';
+  } else {
+    return 'Cukup';
+  }
+}
+
 void main() {
-  // Data mahasiswa (minimal 5 orang)
-  List<Map<String, dynamic>> dataMahasiswa = [
-    {
-      'nama': 'Budi Santoso',
-      'nilai': [85, 90, 78, 92, 88],
-      'absensi': 1,
-    },
-    {
-      'nama': 'Siti Rahayu',
-      'nilai': [55, 60, 58, 52, 45],
-      'absensi': 2,
-    },
-    {
-      'nama': 'Andi Pratama',
-      'nilai': [70, 75, 80, 68, 72],
-      'absensi': 0,
-    },
-    {
-      'nama': 'Dewi Lestari',
-      'nilai': [80, 85, 60, 65, 70],
-      'absensi': 4,
-    },
-    {
-      'nama': 'Eko Wijaya',
-      'nilai': [40, 50, 45, 38, 42],
-      'absensi': 1,
-    },
+  runApp(const MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: KatalogScreen(),
+  ));
+}
+
+// =============================================================================
+// HALAMAN KATALOG (MAIN SCREEN)
+// =============================================================================
+
+class KatalogScreen extends StatefulWidget {
+  const KatalogScreen({super.key});
+
+  @override
+  State<KatalogScreen> createState() => _KatalogScreenState();
+}
+
+class _KatalogScreenState extends State<KatalogScreen> {
+  // Data List<Map<String, dynamic>> minimal 6 buku (Kriteria 15% & 25%)
+  final List<Map<String, dynamic>> _buku = [
+    {'judul': 'Dart & Flutter', 'pengarang': 'Erico', 'tahunTerbit': 2022, 'rating': 4.8, 'tersedia': true, 'genre': 'Teknologi'},
+    {'judul': 'Algoritma', 'pengarang': 'Rinaldi', 'tahunTerbit': 2020, 'rating': 4.3, 'tersedia': false, 'genre': 'Teknologi'},
+    {'judul': 'Laskar Pelangi', 'pengarang': 'Andrea', 'tahunTerbit': 2005, 'rating': 4.7, 'tersedia': true, 'genre': 'Novel'},
+    {'judul': 'Bumi', 'pengarang': 'Tere Liye', 'tahunTerbit': 2014, 'rating': 4.2, 'tersedia': true, 'genre': 'Novel'},
+    {'judul': 'Jaringan Komputer', 'pengarang': 'Tanenbaum', 'tahunTerbit': 2018, 'rating': 3.4, 'tersedia': false, 'genre': 'Pendidikan'},
+    {'judul': 'Filosofi Teras', 'pengarang': 'Henry', 'tahunTerbit': 2018, 'rating': 4.6, 'tersedia': true, 'genre': 'Filsafat'},
   ];
 
-  print('=== LAPORAN NILAI MAHASISWA ===\n');
+  String _cari = '';
 
-  List<double> semuaRataRata = [];
-  int nilaiTertinggi = dataMahasiswa.first['nilai'][0];
-  int nilaiTerendah = dataMahasiswa.first['nilai'][0];
+  @override
+  Widget build(BuildContext context) {
+    // Implementasi Set<String> untuk genre unik (Kriteria 25%)
+    final Set<String> genreSet = _buku.map((b) => b['genre'].toString()).toSet();
 
-  for (var mhs in dataMahasiswa) {
-    String nama = mhs['nama'];
-    List<int> nilai = List<int>.from(mhs['nilai']);
-    int absensi = mhs['absensi'];
+    // Filter list menggunakan .where() (Kriteria 25%)
+    final terfilter = _buku.where((b) {
+      final judulLower = b['judul'].toString().toLowerCase();
+      return judulLower.contains(_cari.toLowerCase());
+    }).toList();
 
-    // Menggunakan 3 fungsi yang diminta
-    double rataRata = hitungRataRata(nilai);
-    String grade = tentukanGrade(rataRata);
-    bool isLulus = cekKelulusan(rataRata: rataRata, absensi: absensi);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Katalog Perpustakaan Mini'),
+        centerTitle: true,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: Column(
+          children: [
+            // TextField pencarian
+            TextField(
+              decoration: const InputDecoration(
+                labelText: 'Cari Judul Buku',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (v) => setState(() => _cari = v),
+            ),
+            const SizedBox(height: 10),
 
-    semuaRataRata.add(rataRata);
+            // Wrap & Chip dari Set Genre
+            Wrap(
+              spacing: 6,
+              children: genreSet.map((g) => Chip(label: Text(g))).toList(),
+            ),
+            const SizedBox(height: 10),
 
-    // Mencari nilai tertinggi dan terendah
-    for (int n in nilai) {
-      if (n > nilaiTertinggi) nilaiTertinggi = n;
-      if (n < nilaiTerendah) nilaiTerendah = n;
-    }
-
-    // Menampilkan laporan tiap mahasiswa
-    print('Nama       : $nama');
-    print('Nilai      : $nilai');
-    print('Rata-rata  : ${rataRata.toStringAsFixed(1)}');
-    print('Grade      : $grade');
-    print('Status     : ${isLulus ? "LULUS" : "TIDAK LULUS"}');
-    print('');
+            // ListView.builder + Card
+            Expanded(
+              child: terfilter.isEmpty
+                  ? const Center(child: Text('Buku tidak ditemukan.'))
+                  : ListView.builder(
+                      itemCount: terfilter.length,
+                      itemBuilder: (context, i) {
+                        final b = terfilter[i];
+                        return Card(
+                          child: ListTile(
+                            title: Text(
+                              b['judul'].toString(),
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: Text(
+                              '${b['pengarang']} (${b['tahunTerbit']})\nRating: ${b['rating']} - ${kategoriRating(b['rating'] as double)}',
+                            ),
+                            // Ternary operator untuk badge status (Kriteria 15%)
+                            trailing: Text(
+                              (b['tersedia'] as bool) ? 'Tersedia' : 'Dipinjam',
+                              style: TextStyle(
+                                color: (b['tersedia'] as bool) ? Colors.green : Colors.red,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => DetailScreen(buku: b)),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
-
-  // Hitung rata-rata kelas
-  double totalRataRataKelas =
-      semuaRataRata.reduce((a, b) => a + b) / semuaRataRata.length;
-
-  // Menampilkan statistik kelas
-  print('=== STATISTIK KELAS ===');
-  print('Nilai Tertinggi : $nilaiTertinggi');
-  print('Nilai Terendah  : $nilaiTerendah');
-  print('Rata-rata Kelas : ${totalRataRataKelas.toStringAsFixed(1)}');
 }
 
-// === FUNGSI-FUNGSI PENDUKUNG ===
+// =============================================================================
+// HALAMAN DETAIL BUKU (DETAIL SCREEN)
+// =============================================================================
 
-// 1. Fungsi Hitung Rata-Rata
-double hitungRataRata(List<int> nilai) {
-  if (nilai.isEmpty) return 0.0;
-  int total = nilai.reduce((a, b) => a + b);
-  return total / nilai.length;
+class DetailScreen extends StatefulWidget {
+  final Map<String, dynamic> buku;
+  const DetailScreen({super.key, required this.buku});
+
+  @override
+  State<DetailScreen> createState() => _DetailScreenState();
 }
 
-// 2. Fungsi Tentukan Grade
-String tentukanGrade(double rataRata) {
-  if (rataRata >= 85) return 'A';
-  if (rataRata >= 75) return 'B';
-  if (rataRata >= 65) return 'C';
-  if (rataRata >= 50) return 'D';
-  return 'E';
-}
+class _DetailScreenState extends State<DetailScreen> {
+  // Variable Nullable String? (Kriteria 15%)
+  String? catatanPeminjam;
 
-// 3. Fungsi Cek Kelulusan
-bool cekKelulusan({required double rataRata, required int absensi}) {
-  return rataRata >= 60 && absensi <= 3;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.buku['judul'].toString())),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, // Penulisan yang sudah diperbaiki
+          children: [
+            Text(
+              widget.buku['judul'].toString(),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text('Pengarang: ${widget.buku['pengarang']}'),
+            Text('Tahun Terbit: ${widget.buku['tahunTerbit']}'),
+            Text('Rating: ${widget.buku['rating']} (${kategoriRating(widget.buku['rating'] as double)})'),
+            Text('Status: ${(widget.buku['tersedia'] as bool) ? "Tersedia" : "Dipinjam"}'),
+            
+            const Divider(height: 30),
+
+            // Null Safety dengan Operator Null-Coalescing (??) (Kriteria 15%)
+            Text(
+              'Catatan Peminjam: ${catatanPeminjam ?? "(Tidak ada catatan)"}',
+              style: const TextStyle(fontStyle: FontStyle.italic, fontSize: 16),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
